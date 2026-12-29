@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Untuk Kamu</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#2a1033;--panel:#3d1a4a;--pink:#ff6fae;--cream:#fff0f6;--mint:#8ff0c8}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--cream);font:22px/1.35 VT323,monospace;min-height:100vh;display:flex;justify-content:center;align-items:center;padding:20px;text-align:center}
+main{width:100%;max-width:460px}
+section{display:none;flex-direction:column;align-items:center;gap:20px}
+section.on{display:flex}
+h1,h2{font:16px/1.8 "Press Start 2P",monospace}
+.heart{width:96px;fill:var(--pink);shape-rendering:crispEdges}
+.spin{animation:spin 1.2s linear infinite}
+@keyframes spin{to{transform:rotateY(360deg)}}
+.beat{animation:beat 1s steps(2) infinite}
+@keyframes beat{50%{transform:scale(1.12)}}
+.bar{width:100%;height:22px;border:4px solid var(--cream);padding:2px}
+.bar i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,var(--pink) 0 10px,transparent 10px 13px)}
+button{font:12px "Press Start 2P",monospace;background:var(--pink);color:var(--bg);border:0;padding:14px 18px;cursor:pointer;box-shadow:4px 4px 0 var(--cream)}
+button:active{transform:translate(4px,4px);box-shadow:none}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,[tabindex]:focus-visible{outline:4px solid var(--mint)}
+textarea,input{width:100%;font:22px VT323,monospace;background:var(--cream);color:var(--bg);border:4px solid var(--pink);padding:10px}
+textarea{height:120px;resize:none}
+.row{display:flex;gap:16px}
+.mini{width:32px}
+.card{background:var(--panel);border:4px solid var(--pink);padding:18px;width:100%}
+#gift{width:220px;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;shape-rendering:crispEdges}
+#ribbon,#lid{transition:transform .7s,opacity .7s}
+.untied #ribbon{transform:translateY(-14px) scale(1.3);transform-origin:center;opacity:0}
+.opened #lid{transform:translateY(-22px) rotate(-12deg)}
+.shake{animation:shake .15s steps(2) infinite}
+@keyframes shake{50%{transform:translateX(5px)}}
+#letter{text-align:left;max-height:65vh;overflow-y:auto;background:var(--cream);color:var(--bg)}
+#letter p{margin-bottom:14px}
+canvas{width:100%;aspect-ratio:1;border:4px solid var(--panel)}
+@media(prefers-reduced-motion:reduce){.spin,.beat,.shake{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<section id="load" class="on">
+  <svg class="heart spin" viewBox="0 0 11 9"></svg>
+  <div class="bar"><i id="loadbar"></i></div>
+  <p>Loading...</p>
+</section>
+
+<section id="start">
+  <svg class="heart beat" viewBox="0 0 11 9"></svg>
+  <h1>WELCOME TO GAME</h1>
+  <button id="go">START</button>
+</section>
+
+<section id="quiz">
+  <div class="row" style="width:100%;align-items:center">
+    <svg class="heart mini beat" viewBox="0 0 11 9"></svg>
+    <div class="bar"><i id="prog"></i></div>
+  </div>
+  <p id="num"></p>
+  <div class="card"><h2 id="q"></h2></div>
+  <textarea id="ans" placeholder="Tulis jawaban kamu di sini..." aria-label="Jawaban"></textarea>
+  <p id="note" aria-live="polite"></p>
+  <div class="row">
+    <button id="answer">JAWAB</button>
+    <button id="next" disabled>LANJUT</button>
+  </div>
+</section>
+
+<section id="present">
+  <h2>Ada kado buat kamu</h2>
+  <svg id="gift" viewBox="0 0 20 20" tabindex="0" role="button" aria-label="Kado">
+    <rect x="3" y="9" width="14" height="10" fill="#ff6fae"/>
+    <g id="lid"><rect x="2" y="6" width="16" height="4" fill="#ff94c4"/></g>
+    <g id="ribbon" fill="#8ff0c8"><path d="M9 6h2v13H9zM5 2h3v1h1v1h2V3h1V2h3v3h-2v1H7V5H5z"/></g>
+  </svg>
+  <p id="hint">Tap kadonya buat buka pita</p>
+  <div class="bar"><i id="holdbar"></i></div>
+</section>
+
+<section id="msg">
+  <svg class="heart mini beat" viewBox="0 0 11 9"></svg>
+  <div class="card" id="letter"></div>
+  <button id="toFlower">LANJUT</button>
+</section>
+
+<section id="flower">
+  <h2 id="ftitle">Siapa nama kamu?</h2>
+  <canvas id="cv" width="400" height="400"></canvas>
+  <input id="name" placeholder="Isi nama kamu" aria-label="Nama" autocomplete="off">
+  <button id="bloom">KIRIM</button>
+  <p id="fnote" aria-live="polite"></p>
+  <button id="copy">SALIN JAWABANKU</button>
+</section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const show=id=>document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===id));
+
+// hati pixel
+const map=["..XX...XX..",".XXXX.XXXX.","XXXXXXXXXXX","XXXXXXXXXXX",".XXXXXXXXX.","..XXXXXXX..","...XXXXX...","....XXX....",".....X....."];
+const rects=map.flatMap((r,y)=>[...r].map((c,x)=>c==="X"?`<rect x="${x}" y="${y}" width="1.02" height="1.02"/>`:"")).join("");
+document.querySelectorAll('.heart').forEach(h=>h.innerHTML=rects);
+
+// loading 3 detik
+const t0=Date.now();
+const timer=setInterval(()=>{
+  const p=Math.min((Date.now()-t0)/3000,1);
+  $('loadbar').style.width=p*100+'%';
+  if(p===1){clearInterval(timer);show('start');}
+},50);
+
+// pertanyaan
+const qs=["Kamu liat kita ke depannya gimana sih?",
+"Kalau aku lagi susah / lagi down banget, kamu bakal ngapain?",
+"Apa yang bikin kamu masih mau bertahan sama aku sampai sekarang?",
+"Kalau kita berantem lagi, kamu maunya kita gimana? Diselesaiin atau didiemin?",
+"Kamu nyaman gak kalau aku cerita semua ke kamu? Dan kamu mau cerita juga ke aku?"];
+const answers=[];let i=0;
+function ask(){
+  $('num').textContent=`Pertanyaan ${i+1} dari ${qs.length}`;
+  $('q').textContent=qs[i];
+  $('prog').style.width=i/qs.length*100+'%';
+  $('ans').value='';$('note').textContent='';$('next').disabled=true;
+}
+$('go').onclick=()=>{show('quiz');ask();};
+$('answer').onclick=()=>{
+  const v=$('ans').value.trim();
+  if(!v){$('note').textContent='Isi dulu jawabannya ya';return;}
+  answers[i]=v;
+  $('note').textContent='Jawaban kesimpan ♥';
+  $('next').disabled=false;
+  $('prog').style.width=(i+1)/qs.length*100+'%';
+};
+$('next').onclick=()=>{++i<qs.length?ask():show('present');};
+
+// kado: tap buka pita, lalu tahan
+const gift=$('gift');let untied=false,done=false,hold=null;
+function press(){
+  if(done)return;
+  if(!untied){untied=true;gift.classList.add('untied');$('hint').textContent='Sekarang tahan kotaknya sampai kebuka';return;}
+  if(hold)return;
+  const s=Date.now();gift.classList.add('shake');
+  hold=setInterval(()=>{
+    const p=Math.min((Date.now()-s)/2000,1);
+    $('holdbar').style.width=p*100+'%';
+    if(p===1){done=true;release();gift.classList.add('opened');setTimeout(()=>show('msg'),900);}
+  },30);
+}
+function release(){
+  clearInterval(hold);hold=null;gift.classList.remove('shake');
+  if(!done)$('holdbar').style.width='0';
+}
+gift.onpointerdown=press;
+['pointerup','pointerleave','pointercancel','blur'].forEach(e=>gift.addEventListener(e,release));
+gift.onkeydown=e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();press();}};
+gift.onkeyup=release;
+gift.oncontextmenu=e=>e.preventDefault();
+
+// surat
+const letter=`Sayang, aku mau minta maaf ya.
+
+Maaf karena chat panjang aku yang tadi malah bikin kamu sedih. Padahal niat aku tuh bener-bener mau bikin kamu tenang, mau bikin kamu ngerasa aku tuh sayang sama kamu. Tapi ternyata malah kebalikannya, malah bikin kamu nangis dan makin kepikiran. Maaf ya, sayang, aku beneran gak maksud kayak gitu.
+
+Aku tau, aku yang salah. Aku tuh kalau udah panik, aku tuh jadi nulis panjang-panjang, jadi ngomong yang malah bikin kamu makin sedih. Padahal yang kamu butuhin tuh cuma ditemenin, bukan diceramahin. Maaf karena aku belum bisa jadi tempat tenang buat kamu.
+
+Sayang, kamu tuh gak salah kok. Kamu boleh sedih, kamu boleh capek, kamu boleh marah sama aku. Semua perasaan kamu tuh valid. Aku yang harusnya lebih peka, harusnya lebih ngertiin kamu, bukan malah bikin kamu makin beban.
+
+Aku janji, aku bakal belajar buat lebih pelan. Kalau kamu sedih, aku gak bakal langsung panik dan nulis panjang-panjang lagi. Aku bakal dengerin kamu dulu, aku bakal temenin kamu dulu sampai kamu tenang.
+
+Aku sayang banget sama kamu. Sumpah. Aku gak mau kehilangan kamu cuma gara-gara aku tuh gak bisa ngomong dengan bener. Kamu tuh berharga banget buat aku, dan aku gak mau liat kamu sedih gara-gara aku.
+
+Udah ya sayang, jangan sedih lagi. Jangan nangis lagi. Kalau kamu masih sedih, cerita aja ke aku, aku disini, aku gak kemana-mana. Aku bakal tetep disini sampai kamu ngerasa baikan.
+
+Maaf ya sayang, maaf banget udah bikin kamu sedih. Peluk jauh dari aku, ya`;
+$('letter').innerHTML=letter.split('\n\n').map(p=>`<p>${p}</p>`).join('');
+
+// bunga drone
+const cv=$('cv'),c=cv.getContext('2d');
+const colors=['#ff6fae','#ffd166','#c79bff','#8ff0c8'];
+const drones=[];let bloomAt=0;
+for(let y=0;y<5;y++)for(let x=0;x<5;x++)
+  drones.push({x:Math.random()*400,y:420+Math.random()*300,tx:48+x*76,ty:44+y*76,col:colors[(x+y)%4],d:(x+y)*180});
+const px=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),w,h);};
+function draw(now){
+  c.clearRect(0,0,400,400);
+  drones.forEach((f,n)=>{
+    f.x+=(f.tx-f.x)*.035;f.y+=(f.ty-f.y)*.035;
+    const x=f.x,y=f.y+Math.sin(now/400+n)*3;
+    const g=bloomAt?Math.max(0,Math.min((now-bloomAt-f.d)/900,1)):0;
+    if(!g){px(x-5,y-5,10,10,f.col);px(x-2,y-2,4,4,'#fff');return;}
+    const s=Math.round(6+g*8),o=s*g;
+    px(x-2,y,4,30*g,'#5fbf8a');px(x+2,y+18*g,10*g,5,'#5fbf8a');
+    [[0,-1],[1,0],[0,1],[-1,0]].forEach(([a,b])=>px(x-s/2+a*o,y-s/2+b*o,s,s,f.col));
+    px(x-s/2,y-s/2,s,s,'#fff0a8');
+  });
+  requestAnimationFrame(draw);
+}
+let started=false;
+$('toFlower').onclick=()=>{show('flower');if(!started){started=true;requestAnimationFrame(draw);}};
+$('bloom').onclick=()=>{
+  if($('name').value.trim().toLowerCase()==='herty'){
+    bloomAt=performance.now();
+    $('ftitle').textContent='Bunga ini buat kamu, Herty';
+    $('fnote').textContent='Aku sayang kamu ♥';
+  }else $('fnote').textContent='Hmm, bunganya belum kenal. Coba isi nama kamu ya';
+};
+$('name').onkeydown=e=>{if(e.key==='Enter')$('bloom').click();};
+
+// salin jawaban biar bisa dikirim balik
+$('copy').onclick=async()=>{
+  const text=qs.map((q,n)=>`${n+1}. ${q}\n${answers[n]||'-'}`).join('\n\n');
+  try{await navigator.clipboard.writeText(text);$('fnote').textContent='Tersalin! Kirim ke aku ya';}
+  catch{
+    $('fnote').style.cssText='white-space:pre-wrap;text-align:left;user-select:text';
+    $('fnote').textContent=text;
+  }
+};
+</script>
+</body>
+</html>
